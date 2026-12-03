@@ -8,6 +8,7 @@ use App\Models\PowerReading;
 use App\Models\PowerStation;
 use App\Models\StationType;
 use App\Models\User;
+use App\Services\PowerReadingService;
 use Database\Seeders\PowerManagementSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -408,6 +409,81 @@ class PowerManagementTest extends TestCase
                 ->where('powerReadings.data.0.gross_payout', '2.50')
                 ->where('powerReadings.data.0.reading_timestamp_display', $reading->reading_timestamp->format('Y-m-d H:i'))
             );
+    }
+
+    public function test_power_reading_payout_is_calculated_and_cannot_be_overridden(): void
+    {
+        $station = $this->createPowerStation();
+
+        $this->assertSame('17165.00', PowerReadingService::calculateGrossPayout('3433.000', '5.0000'));
+        $this->assertSame('8500.00', PowerReadingService::calculateGrossPayout('1000.000', '8.5000'));
+        $this->assertSame('0.00', PowerReadingService::calculateGrossPayout('0.000', '8.5000'));
+
+        $data = [
+            'station_code' => $station->station_code,
+            'kwh_generated' => '3433.000',
+            'peak_mw' => '2.500',
+            'reading_timestamp' => now()->format('Y-m-d\TH:i'),
+            'feed_in_tariff_rate' => '5.0000',
+            'gross_payout' => '1.00',
+        ];
+
+        $this->post(route('power-readings.store'), $data)
+            ->assertSessionHasErrors('gross_payout');
+
+        unset($data['gross_payout']);
+        $this->post(route('power-readings.store'), $data)
+            ->assertRedirect(route('power-readings.index'));
+
+        $reading = PowerReading::firstOrFail();
+        $this->assertSame('17165.00', $reading->gross_payout);
+        $this->assertDatabaseHas('power_readings', [
+            'reading_id' => $reading->reading_id,
+            'gross_payout' => '17165.00',
+        ]);
+
+        $updatedData = [
+            ...$data,
+            'kwh_generated' => '1000.000',
+            'feed_in_tariff_rate' => '8.5000',
+            'gross_payout' => '0.01',
+        ];
+
+        $this->put(route('power-readings.update', $reading->reading_id), $updatedData)
+            ->assertSessionHasErrors('gross_payout');
+
+        unset($updatedData['gross_payout']);
+        $this->put(route('power-readings.update', $reading->reading_id), $updatedData)
+            ->assertRedirect(route('power-readings.index'));
+
+        $this->assertDatabaseHas('power_readings', [
+            'reading_id' => $reading->reading_id,
+            'gross_payout' => '8500.00',
+        ]);
+
+        foreach ([
+            ['kwh_generated' => '-1.000', 'feed_in_tariff_rate' => '5.0000', 'field' => 'kwh_generated'],
+            ['kwh_generated' => '1.000', 'feed_in_tariff_rate' => '-5.0000', 'field' => 'feed_in_tariff_rate'],
+            ['kwh_generated' => '1.000', 'peak_mw' => '-1.000', 'feed_in_tariff_rate' => '5.0000', 'field' => 'peak_mw'],
+        ] as $invalid) {
+            $invalidData = array_merge($data, $invalid);
+            unset($invalidData['field']);
+
+            $this->post(route('power-readings.store'), $invalidData)
+                ->assertSessionHasErrors($invalid['field']);
+        }
+
+        $zeroData = array_merge($data, [
+            'kwh_generated' => '0.000',
+            'feed_in_tariff_rate' => '8.5000',
+        ]);
+        $this->post(route('power-readings.store'), $zeroData)
+            ->assertRedirect(route('power-readings.index'));
+
+        $this->assertDatabaseHas('power_readings', [
+            'kwh_generated' => '0.000',
+            'gross_payout' => '0.00',
+        ]);
     }
 
     public function test_reading_peak_is_limited_by_station_capacity_and_drops_are_flagged(): void

@@ -1,4 +1,5 @@
 import AppLayout from '@/layouts/app-layout';
+import { formatCurrency } from '@/lib/currency';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';
 import { Activity, ArrowRight, BookOpen, CircleDollarSign, Factory, Gauge, Plus, Zap } from 'lucide-react';
@@ -70,14 +71,6 @@ interface Props {
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Dashboard', href: '/dashboard' }];
 const numberFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
 const monthLabel = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' }).format(new Date());
-
-function formatCurrency(value: string | number): string {
-    const match = String(value).trim().match(/^(-?)(\d+)(?:\.(\d+))?$/);
-    if (!match) return 'PHP —';
-
-    const [, sign, whole, decimals = ''] = match;
-    return `PHP ${sign}${BigInt(whole).toLocaleString()}.${decimals.padEnd(2, '0').slice(0, 2)}`;
-}
 
 function formatRate(value: string | number): string {
     const match = String(value).trim().match(/^(-?)(\d+)(?:\.(\d+))?$/);
@@ -252,7 +245,7 @@ export default function Dashboard({
                         iconClass="bg-yellow-100 text-yellow-700 dark:bg-yellow-950 dark:text-yellow-300"
                         href={route('power-readings.index')}
                         title={formatCurrency(summary.totalGrossPayout)}
-                        valueClassName="text-base sm:text-lg break-all"
+                        valueClassName="text-base whitespace-nowrap overflow-x-auto sm:text-lg"
                     />
                     <MetricCard
                         label="Peak output"
@@ -513,27 +506,43 @@ export default function Dashboard({
                         </Link>
                     </div>
                     {recentReadings.length ? (
-                        <div className="overflow-x-auto">
-                            <table className="w-full min-w-[820px] text-left text-sm">
+                        <div className="w-full overflow-x-auto xl:overflow-visible">
+                            <table className="w-full min-w-[820px] table-fixed text-left text-sm xl:min-w-0">
+                                <colgroup>
+                                    <col style={{ width: '13%' }} />
+                                    <col style={{ width: '15%' }} />
+                                    <col style={{ width: '14%' }} />
+                                    <col style={{ width: '12%' }} />
+                                    <col style={{ width: '18%' }} />
+                                    <col style={{ width: '28%' }} />
+                                </colgroup>
                                 <thead className="bg-muted/40 text-muted-foreground text-xs tracking-wide uppercase">
                                     <tr>
-                                        <th className="px-5 py-3 font-medium">Station</th>
-                                        <th className="px-5 py-3 font-medium">Reading time</th>
-                                        <th className="px-5 py-3 font-medium">Generated</th>
-                                        <th className="px-5 py-3 font-medium">Peak output</th>
-                                        <th className="px-5 py-3 font-medium">Tariff</th>
-                                        <th className="px-5 py-3 font-medium">Gross payout</th>
+                                        <th className="px-3 py-3 font-medium sm:px-4">Station</th>
+                                        <th className="px-3 py-3 font-medium sm:px-4">Reading time</th>
+                                        <th className="px-3 py-3 font-medium sm:px-4">Generated</th>
+                                        <th className="px-3 py-3 font-medium sm:px-4">Peak output</th>
+                                        <th className="px-3 py-3 font-medium sm:px-4">Tariff</th>
+                                        <th className="px-3 py-3 font-medium sm:px-4">Gross payout</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {recentReadings.map((reading) => (
                                         <tr key={reading.readingId} className="border-t">
-                                            <td className="px-5 py-3 font-medium">{reading.stationCode}</td>
-                                            <td className="text-muted-foreground px-5 py-3 whitespace-nowrap">{formatTimestamp(reading.readingTimestamp)}</td>
-                                            <td className="px-5 py-3 tabular-nums">{numberFormat.format(Number(reading.generationKwh))} kWh</td>
-                                            <td className="px-5 py-3 tabular-nums">{numberFormat.format(Number(reading.peakMw))} MW</td>
-                                            <td className="px-5 py-3 tabular-nums">{formatRate(reading.tariffRate)}/kWh</td>
-                                            <td className="px-5 py-3 font-medium tabular-nums">{formatCurrency(reading.grossPayout)}</td>
+                                            <td className="break-words px-3 py-4 font-medium sm:px-4">{reading.stationCode}</td>
+                                            <td className="text-muted-foreground break-words px-3 py-4 text-xs sm:px-4">
+                                                {formatTimestamp(reading.readingTimestamp)}
+                                            </td>
+                                            <td className="break-words px-3 py-4 tabular-nums sm:px-4">
+                                                {numberFormat.format(Number(reading.generationKwh))} kWh
+                                            </td>
+                                            <td className="break-words px-3 py-4 tabular-nums sm:px-4">
+                                                {numberFormat.format(Number(reading.peakMw))} MW
+                                            </td>
+                                            <td className="break-words px-3 py-4 tabular-nums sm:px-4">{formatRate(reading.tariffRate)}/kWh</td>
+                                            <td className="whitespace-nowrap px-3 py-4 font-semibold tabular-nums sm:px-4">
+                                                {formatCurrency(reading.grossPayout)}
+                                            </td>
                                         </tr>
                                     ))}
                                 </tbody>

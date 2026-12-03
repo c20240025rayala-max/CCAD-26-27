@@ -26,7 +26,7 @@ class PowerReadingRequest extends FormRequest
             'station_code' => [
                 'required',
                 'string',
-                'max:50',
+                'max:100',
                 'exists:power_stations,station_code',
             ],
 
@@ -58,6 +58,7 @@ class PowerReadingRequest extends FormRequest
                 'max:99999999.9999',
                 'decimal:0,4',
             ],
+            'gross_payout' => ['prohibited'],
         ];
     }
 

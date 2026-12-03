@@ -34,6 +34,7 @@ class UpdatePowerReadingRequest extends FormRequest
                 },
             ],
             'feed_in_tariff_rate' => ['required', 'numeric', 'min:0', 'max:99999999.9999', 'decimal:0,4'],
+            'gross_payout' => ['prohibited'],
         ];
     }
 

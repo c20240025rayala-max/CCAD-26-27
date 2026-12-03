@@ -19,6 +19,8 @@ class PowerReadingService
 
     private function sanitize(array $data): array
     {
+        unset($data['gross_payout']);
+
         if (isset($data['station_code'])) {
             $data['station_code'] = strtoupper(trim(strip_tags($data['station_code'])));
         }
@@ -26,11 +28,81 @@ class PowerReadingService
         return $data;
     }
 
-    public function calculateGrossPayout(
-        float $kwhGenerated,
-        float $tariffRate
-    ): float {
-        return round($kwhGenerated * $tariffRate, 2);
+    public static function calculateGrossPayout(
+        string|int|float $kwhGenerated,
+        string|int|float $tariffRate
+    ): string {
+        [$energyDigits, $energyScale] = self::decimalParts((string) $kwhGenerated);
+        [$tariffDigits, $tariffScale] = self::decimalParts((string) $tariffRate);
+        $digits = self::multiplyDigits($energyDigits, $tariffDigits);
+        $productScale = $energyScale + $tariffScale;
+
+        if ($productScale < 2) {
+            $digits .= str_repeat('0', 2 - $productScale);
+        } elseif ($productScale > 2) {
+            $discardedDigits = $productScale - 2;
+            $digits = str_pad($digits, $discardedDigits + 1, '0', STR_PAD_LEFT);
+            $roundDigit = (int) $digits[strlen($digits) - $discardedDigits];
+            $digits = substr($digits, 0, -$discardedDigits);
+
+            if ($roundDigit >= 5) {
+                $digits = self::incrementDigits($digits);
+            }
+        }
+
+        $digits = str_pad($digits, 3, '0', STR_PAD_LEFT);
+
+        return substr($digits, 0, -2) . '.' . substr($digits, -2);
+    }
+
+    private static function decimalParts(string $value): array
+    {
+        $value = trim($value);
+
+        if (! preg_match('/^(\d+)(?:\.(\d+))?$/', $value, $matches)) {
+            throw new \InvalidArgumentException('Gross payout inputs must be non-negative decimal values.');
+        }
+
+        $fraction = $matches[2] ?? '';
+        $digits = ltrim($matches[1] . $fraction, '0');
+
+        return [$digits === '' ? '0' : $digits, strlen($fraction)];
+    }
+
+    private static function multiplyDigits(string $left, string $right): string
+    {
+        if ($left === '0' || $right === '0') {
+            return '0';
+        }
+
+        $result = array_fill(0, strlen($left) + strlen($right), 0);
+
+        for ($leftIndex = strlen($left) - 1; $leftIndex >= 0; $leftIndex--) {
+            for ($rightIndex = strlen($right) - 1; $rightIndex >= 0; $rightIndex--) {
+                $position = $leftIndex + $rightIndex + 1;
+                $product = ((int) $left[$leftIndex] * (int) $right[$rightIndex])
+                    + $result[$position];
+                $result[$position] = $product % 10;
+                $result[$position - 1] += intdiv($product, 10);
+            }
+        }
+
+        return ltrim(implode('', $result), '0');
+    }
+
+    private static function incrementDigits(string $digits): string
+    {
+        for ($index = strlen($digits) - 1; $index >= 0; $index--) {
+            if ($digits[$index] !== '9') {
+                $digits[$index] = (string) ((int) $digits[$index] + 1);
+
+                return $digits;
+            }
+
+            $digits[$index] = '0';
+        }
+
+        return '1' . $digits;
     }
 
     private function checkConstraints(array $data): void

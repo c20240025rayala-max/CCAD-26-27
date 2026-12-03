@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\PowerReadingService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -10,7 +11,6 @@ class PowerReading extends Model
     protected $primaryKey = 'reading_id';
 
     protected $appends = [
-        'gross_payout',
         'reading_timestamp_display',
         'reading_timestamp_local',
     ];
@@ -31,8 +31,21 @@ class PowerReading extends Model
             'peak_mw' => 'decimal:3',
             'reading_timestamp' => 'datetime',
             'feed_in_tariff_rate' => 'decimal:4',
+            'gross_payout' => 'decimal:2',
             'peak_drop_alert' => 'boolean',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::saving(function (PowerReading $reading) {
+            if ($reading->kwh_generated !== null && $reading->feed_in_tariff_rate !== null) {
+                $reading->gross_payout = PowerReadingService::calculateGrossPayout(
+                    (string) $reading->kwh_generated,
+                    (string) $reading->feed_in_tariff_rate
+                );
+            }
+        });
     }
 
     public function station(): BelongsTo
@@ -41,17 +54,6 @@ class PowerReading extends Model
             PowerStation::class,
             'station_code',
             'station_code'
-        );
-    }
-
-    public function getGrossPayoutAttribute(): string
-    {
-        return number_format(
-            (float) $this->kwh_generated *
-            (float) $this->feed_in_tariff_rate,
-            2,
-            '.',
-            ''
         );
     }
 

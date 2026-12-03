@@ -25,7 +25,7 @@ class DashboardService
             ->whereBetween('reading_timestamp', [$yearStart, $now])
             ->selectRaw('DATE(reading_timestamp) as reading_day')
             ->selectRaw('SUM(kwh_generated) as generation_kwh')
-            ->selectRaw('SUM(ROUND(kwh_generated * feed_in_tariff_rate, 2)) as gross_payout')
+            ->selectRaw('SUM(gross_payout) as gross_payout')
             ->groupBy('reading_day')
             ->get();
 
@@ -33,7 +33,7 @@ class DashboardService
             ->selectRaw('COUNT(*) as total_readings')
             ->selectRaw('COALESCE(SUM(kwh_generated), 0) as total_generation_kwh')
             ->selectRaw('COALESCE(MAX(peak_mw), 0) as peak_output_mw')
-            ->selectRaw('COALESCE(SUM(ROUND(kwh_generated * feed_in_tariff_rate, 2)), 0) as gross_payout')
+            ->selectRaw('COALESCE(SUM(gross_payout), 0) as gross_payout')
             ->first();
 
         $monthStart = $now->copy()->startOfMonth();
@@ -121,8 +121,6 @@ class DashboardService
                     'createdAt' => $station->created_at?->format('Y-m-d'),
                 ]),
             'recentReadings' => PowerReading::with('station:station_code')
-                ->select('power_readings.*')
-                ->selectRaw('ROUND(kwh_generated * feed_in_tariff_rate, 2) as calculated_gross_payout')
                 ->orderByDesc('reading_timestamp')
                 ->limit(8)
                 ->get()
@@ -133,7 +131,7 @@ class DashboardService
                     'generationKwh' => $reading->kwh_generated,
                     'peakMw' => $reading->peak_mw,
                     'tariffRate' => $reading->feed_in_tariff_rate,
-                    'grossPayout' => (string) $reading->calculated_gross_payout,
+                    'grossPayout' => (string) $reading->gross_payout,
                 ]),
             'periodStart' => $periodStart->toDateString(),
             'periodEnd' => $now->toDateString(),
