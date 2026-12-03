@@ -1,4 +1,5 @@
 import AppLayout from '@/layouts/app-layout';
+import { calculateGrossPayout, formatCurrency } from '@/lib/currency';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { Activity } from 'lucide-react';
@@ -25,7 +26,7 @@ interface Props {
 }
 
 const fieldClassName =
-    'h-11 w-full rounded-lg border border-input bg-background px-3 text-sm shadow-sm transition placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+    'h-11 w-full rounded-md border border-input bg-background px-3 text-sm transition placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 export default function PowerReadingCreate({ powerStations, powerReading }: Props) {
     const editing = Boolean(powerReading);
@@ -40,6 +41,7 @@ export default function PowerReadingCreate({ powerStations, powerReading }: Prop
         feed_in_tariff_rate: powerReading?.feed_in_tariff_rate ?? '',
     });
     const selectedStation = powerStations.find((station) => station.station_code === data.station_code);
+    const grossPayoutPreview = calculateGrossPayout(data.kwh_generated, data.feed_in_tariff_rate);
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Power readings', href: '/power-readings' },
         { title: editing ? 'Edit reading' : 'Add reading', href: '#' },
@@ -59,16 +61,16 @@ export default function PowerReadingCreate({ powerStations, powerReading }: Prop
             <Head title={editing ? 'Edit power reading' : 'Add power reading'} />
             <main className="mx-auto w-full max-w-5xl space-y-6 p-4 md:p-6">
                 <header className="flex items-center gap-4">
-                    <div className="rounded-2xl bg-blue-100 p-3 text-blue-700 dark:bg-blue-950 dark:text-blue-300">
+                    <div className="rounded-xl bg-accent p-3 text-primary">
                         <Activity className="size-6" aria-hidden="true" />
                     </div>
                     <div>
-                        <p className="text-xs font-semibold tracking-[0.16em] text-blue-700 uppercase dark:text-blue-400">Meter data</p>
+                        <p className="text-xs font-semibold tracking-[0.12em] text-primary uppercase">Meter data</p>
                         <h1 className="mt-1 text-2xl font-semibold tracking-tight">{editing ? 'Edit reading' : 'Add a reading'}</h1>
                         <p className="text-muted-foreground mt-1 text-sm">Record the station generation and peak output.</p>
                     </div>
                 </header>
-                <section className="bg-card rounded-2xl border shadow-sm">
+                <section className="bg-card rounded-xl border">
                     <div className="border-b px-5 py-4 md:px-7">
                         <h2 className="font-semibold">Reading details</h2>
                         <p className="text-muted-foreground mt-1 text-sm">Enter the values recorded by the meter.</p>
@@ -149,16 +151,25 @@ export default function PowerReadingCreate({ powerStations, powerReading }: Prop
                             />
                             {errors.feed_in_tariff_rate && <span className="text-destructive text-xs font-normal">{errors.feed_in_tariff_rate}</span>}
                         </label>
+                        <div className="flex flex-col gap-2 rounded-md border bg-muted/40 px-4 py-3 sm:col-span-2 sm:flex-row sm:items-center sm:justify-between">
+                            <div>
+                                <p className="text-sm font-medium">Estimated gross payout</p>
+                                <p className="text-muted-foreground mt-1 text-xs">Generated energy × feed-in tariff rate</p>
+                            </div>
+                            <output aria-live="polite" className="text-primary text-lg font-semibold whitespace-nowrap tabular-nums">
+                                {grossPayoutPreview ? formatCurrency(grossPayoutPreview) : '—'}
+                            </output>
+                        </div>
                         <div className="flex flex-wrap gap-3 border-t pt-5 sm:col-span-2">
                             <button
                                 disabled={processing}
-                                className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-lg px-5 py-2.5 text-sm font-semibold shadow-sm transition disabled:cursor-not-allowed disabled:opacity-60"
+                                className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-md px-5 py-2.5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60"
                             >
                                 {editing ? 'Save changes' : 'Create reading'}
                             </button>
                             <Link
                                 href={route('power-readings.index')}
-                                className="hover:bg-muted rounded-lg border px-5 py-2.5 text-sm font-medium transition"
+                                className="hover:bg-muted rounded-md border px-5 py-2.5 text-sm font-medium transition-colors"
                             >
                                 Cancel
                             </Link>

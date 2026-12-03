@@ -16,12 +16,12 @@ export default function AppSidebarLayout({ children, breadcrumbs = [] }: { child
                 {(flash?.success || flash?.error) && (
                     <div className="mx-auto w-full max-w-[1600px] px-4 pt-4 md:px-6" aria-live="polite">
                         {flash.success && (
-                            <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">
+                            <p role="status" className="rounded-md border border-status-active/20 bg-accent px-4 py-3 text-sm text-primary">
                                 {flash.success}
                             </p>
                         )}
                         {flash.error && (
-                            <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900 dark:border-red-900 dark:bg-red-950 dark:text-red-200">
+                            <p role="alert" className="rounded-md border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">
                                 {flash.error}
                             </p>
                         )}

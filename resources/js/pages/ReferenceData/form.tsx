@@ -51,7 +51,7 @@ interface Props {
 }
 
 const fieldClassName =
-    'h-11 w-full rounded-lg border border-input bg-background px-3 text-sm shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+    'h-11 w-full rounded-md border border-input bg-background px-3 text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 export default function ReferenceDataForm({ resource, record }: Props) {
     const config = resources[resource];
@@ -79,11 +79,11 @@ export default function ReferenceDataForm({ resource, record }: Props) {
             <Head title={`${editing ? 'Edit' : 'Add'} ${config.singular}`} />
             <main className="mx-auto w-full max-w-3xl space-y-6 p-4 md:p-6">
                 <header className="flex items-center gap-4">
-                    <div className="rounded-2xl bg-blue-100 p-3 text-blue-700 dark:bg-blue-950 dark:text-blue-300">
+                    <div className="rounded-xl bg-accent p-3 text-primary">
                         <Icon className="size-6" aria-hidden="true" />
                     </div>
                     <div>
-                        <p className="text-xs font-semibold tracking-[0.16em] text-blue-700 uppercase dark:text-blue-400">Power management</p>
+                        <p className="text-xs font-semibold tracking-[0.12em] text-primary uppercase">Power management</p>
                         <h1 className="mt-1 text-2xl font-semibold tracking-tight">
                             {editing ? `Edit ${config.singular}` : `Add ${config.singular}`}
                         </h1>
@@ -91,7 +91,7 @@ export default function ReferenceDataForm({ resource, record }: Props) {
                     </div>
                 </header>
 
-                <section className="bg-card rounded-2xl border shadow-sm">
+                <section className="bg-card rounded-xl border">
                     <div className="border-b px-5 py-4">
                         <h2 className="font-semibold">{config.singular} details</h2>
                         <p className="text-muted-foreground mt-1 text-sm">Enter a clear name for this record.</p>
@@ -116,14 +116,14 @@ export default function ReferenceDataForm({ resource, record }: Props) {
                         <div className="flex flex-wrap justify-end gap-3 border-t pt-5">
                             <Link
                                 href={config.baseUrl}
-                                className="bg-muted hover:bg-muted/80 inline-flex items-center rounded-lg px-4 py-2.5 text-sm font-medium"
+                                className="bg-card hover:bg-muted inline-flex items-center rounded-md border px-4 py-2.5 text-sm font-medium transition-colors"
                             >
                                 Cancel
                             </Link>
                             <button
                                 type="submit"
                                 disabled={processing}
-                                className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60"
+                                className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center gap-2 rounded-md px-4 py-2.5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60"
                             >
                                 <Save className="size-4" aria-hidden="true" />
                                 {processing ? 'Saving…' : editing ? 'Save changes' : `Create ${config.singular}`}

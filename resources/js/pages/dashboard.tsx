@@ -2,7 +2,7 @@ import AppLayout from '@/layouts/app-layout';
 import { formatCurrency } from '@/lib/currency';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';
-import { Activity, ArrowRight, BookOpen, CircleDollarSign, Factory, Gauge, Plus, Zap } from 'lucide-react';
+import { Activity, ArrowRight, CircleDollarSign, Factory, Plus, Zap } from 'lucide-react';
 
 type DashboardPeriod = 'week' | 'month' | 'year';
 
@@ -70,14 +70,12 @@ interface Props {
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Dashboard', href: '/dashboard' }];
 const numberFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
-const monthLabel = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' }).format(new Date());
-
 function formatRate(value: string | number): string {
     const match = String(value).trim().match(/^(-?)(\d+)(?:\.(\d+))?$/);
-    if (!match) return 'PHP —';
+    if (!match) return '₱—';
 
     const [, sign, whole, decimals = ''] = match;
-    return `PHP ${sign}${BigInt(whole).toLocaleString()}.${decimals.padEnd(4, '0').slice(0, 4)}`;
+    return `₱${sign}${BigInt(whole).toLocaleString()}.${decimals.padEnd(4, '0').slice(0, 4)}`;
 }
 
 function MetricCard({
@@ -102,23 +100,21 @@ function MetricCard({
     return (
         <Link
             href={href}
-            className="bg-card block min-w-0 rounded-2xl border p-4 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md sm:p-5"
+            className="bg-card block min-w-0 rounded-xl border p-4 transition-colors hover:border-primary/40 sm:p-5"
         >
             <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                    <p className="text-muted-foreground text-sm font-medium">{label}</p>
-                    <p
-                        title={title}
-                        className={`mt-2 break-words text-xl font-semibold leading-tight tracking-tight tabular-nums sm:text-2xl ${valueClassName}`}
-                    >
-                        {value}
-                    </p>
-                </div>
-                <div className={`shrink-0 rounded-lg p-2.5 ${iconClass}`}>
-                    <Icon className="size-5" aria-hidden="true" />
+                <p className="text-muted-foreground text-sm font-medium">{label}</p>
+                <div className={`shrink-0 rounded-md p-2 ${iconClass}`}>
+                    <Icon className="size-4" aria-hidden="true" />
                 </div>
             </div>
-            <div className="text-muted-foreground mt-3 text-xs">{detail}</div>
+            <p
+                title={title}
+                className={`mt-2 min-w-0 break-words text-2xl font-semibold leading-tight tracking-tight tabular-nums ${valueClassName}`}
+            >
+                {value}
+            </p>
+            <div className="text-muted-foreground mt-3 text-sm">{detail}</div>
         </Link>
     );
 }
@@ -162,33 +158,44 @@ export default function Dashboard({
     };
 
     const statusItems = [
-        { label: 'Active', filter: 'active', count: summary.activeStations, color: 'bg-emerald-500' },
-        { label: 'Maintenance', filter: 'maintenance', count: summary.maintenanceStations, color: 'bg-amber-500' },
-        { label: 'Inactive', filter: 'inactive', count: summary.inactiveStations, color: 'bg-slate-400' },
+        { label: 'Active', filter: 'active', count: summary.activeStations, color: 'bg-status-active' },
+        { label: 'Maintenance', filter: 'maintenance', count: summary.maintenanceStations, color: 'bg-status-maintenance' },
+        { label: 'Inactive', filter: 'inactive', count: summary.inactiveStations, color: 'bg-status-inactive' },
     ];
+    const activeStatusEnd = summary.totalStations ? (summary.activeStations / summary.totalStations) * 100 : 0;
+    const maintenanceStatusEnd = summary.totalStations
+        ? activeStatusEnd + (summary.maintenanceStations / summary.totalStations) * 100
+        : 0;
+    const statusDonutBackground = summary.totalStations
+        ? `conic-gradient(#16865b 0% ${activeStatusEnd}%, #d69a32 ${activeStatusEnd}% ${maintenanceStatusEnd}%, #94a3a8 ${maintenanceStatusEnd}% 100%)`
+        : 'conic-gradient(var(--border) 0% 100%)';
+    const chartPoints = generationTrend.map((bucket, index) => ({
+        bucket,
+        x: 28 + (index * 544) / Math.max(generationTrend.length - 1, 1),
+        y: 184 - (bucket.generationKwh / maxDailyGeneration) * 150,
+    }));
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Dashboard" />
             <main className="mx-auto w-full max-w-[1600px] space-y-6 p-4 md:p-6">
-                <header className="relative isolate flex flex-wrap items-end justify-between gap-5 overflow-hidden rounded-2xl bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 p-6 text-white shadow-sm sm:p-8">
-                    <div aria-hidden="true" className="absolute -top-20 -right-10 -z-10 size-64 rounded-full border-[32px] border-white/5" />
+                <header className="flex flex-wrap items-end justify-between gap-5 rounded-xl border bg-card p-5 sm:p-6">
                     <div>
-                        <p className="text-xs font-semibold tracking-[0.18em] text-emerald-300 uppercase">Energy operations</p>
-                        <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">Power overview</h1>
-                        <p className="mt-2 max-w-xl text-sm text-slate-300">Generation, station health, and meter readings at a glance.</p>
+                        <p className="text-xs font-semibold tracking-[0.12em] text-primary uppercase">Energy operations</p>
+                        <h1 className="mt-2 text-2xl font-semibold tracking-tight">Power overview</h1>
+                        <p className="text-muted-foreground mt-1 text-sm">Generation, station health, and meter readings at a glance.</p>
                     </div>
                     <div className="flex flex-wrap gap-2">
                         <Link
                             href={route('power-stations.create')}
-                            className="inline-flex items-center gap-2 rounded-lg border border-white/20 bg-white/10 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-white/15"
+                            className="inline-flex items-center gap-2 rounded-md border bg-card px-4 py-2.5 text-sm font-medium transition-colors hover:bg-muted"
                         >
                             <Plus className="size-4" aria-hidden="true" />
                             Add station
                         </Link>
                         <Link
                             href={route('power-readings.create')}
-                            className="inline-flex items-center gap-2 rounded-lg bg-emerald-400 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-300"
+                            className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center gap-2 rounded-md px-4 py-2.5 text-sm font-medium transition-colors"
                         >
                             <Plus className="size-4" aria-hidden="true" />
                             Add reading
@@ -196,45 +203,29 @@ export default function Dashboard({
                     </div>
                 </header>
 
-                <section aria-label="Power metrics" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-5">
+                <section aria-label="Power metrics" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     <MetricCard
                         label="Power stations"
                         value={numberFormat.format(summary.totalStations)}
-                        detail={`${numberFormat.format(summary.installedCapacityMw)} MW installed capacity`}
+                        detail={`${numberFormat.format(summary.installedCapacityMw)} MW installed · ${numberFormat.format(summary.totalReadings)} readings`}
                         icon={Factory}
-                        iconClass="bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300"
+                        iconClass="bg-accent text-primary"
                         href={route('power-stations.index')}
                     />
                     <MetricCard
                         label="Active stations"
                         value={numberFormat.format(summary.activeStations)}
-                        detail="Active, online, or operational"
+                        detail={`${numberFormat.format(summary.maintenanceStations)} in maintenance · ${numberFormat.format(summary.inactiveStations)} inactive`}
                         icon={Activity}
-                        iconClass="bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
+                        iconClass="bg-accent text-primary"
                         href={route('power-stations.index', { status: 'active' })}
-                    />
-                    <MetricCard
-                        label="Inactive stations"
-                        value={numberFormat.format(summary.inactiveStations)}
-                        detail={`${numberFormat.format(summary.maintenanceStations)} in maintenance`}
-                        icon={Factory}
-                        iconClass="bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300"
-                        href={route('power-stations.index', { status: 'inactive' })}
-                    />
-                    <MetricCard
-                        label="Power readings"
-                        value={numberFormat.format(summary.totalReadings)}
-                        detail="All recorded readings"
-                        icon={BookOpen}
-                        iconClass="bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300"
-                        href={route('power-readings.index')}
                     />
                     <MetricCard
                         label="Total energy generated"
                         value={`${numberFormat.format(summary.totalGenerationKwh)} kWh`}
-                        detail="Across all recorded readings"
+                        detail={`${numberFormat.format(summary.generationThisMonthKwh)} kWh this month`}
                         icon={Zap}
-                        iconClass="bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
+                        iconClass="bg-accent text-primary"
                         href={route('power-readings.index')}
                     />
                     <MetricCard
@@ -242,91 +233,85 @@ export default function Dashboard({
                         value={formatCurrency(summary.totalGrossPayout)}
                         detail="Energy generated × feed-in tariff"
                         icon={CircleDollarSign}
-                        iconClass="bg-yellow-100 text-yellow-700 dark:bg-yellow-950 dark:text-yellow-300"
+                        iconClass="bg-accent text-primary"
                         href={route('power-readings.index')}
                         title={formatCurrency(summary.totalGrossPayout)}
-                        valueClassName="text-base whitespace-nowrap overflow-x-auto sm:text-lg"
-                    />
-                    <MetricCard
-                        label="Peak output"
-                        value={`${numberFormat.format(summary.totalPeakOutputMw)} MW`}
-                        detail={`Highest recorded · ${numberFormat.format(summary.peakOutputThisMonthMw)} MW this month`}
-                        icon={Gauge}
-                        iconClass="bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300"
-                        href={route('power-readings.index')}
-                    />
-                    <MetricCard
-                        label="Generation this month"
-                        value={`${numberFormat.format(summary.generationThisMonthKwh)} kWh`}
-                        detail={monthLabel}
-                        icon={Zap}
-                        iconClass="bg-teal-100 text-teal-700 dark:bg-teal-950 dark:text-teal-300"
-                        href={route('power-readings.index')}
+                        valueClassName="text-base sm:text-lg"
                     />
                 </section>
 
-                <section className="grid gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(280px,1fr)]">
-                    <div className="bg-card min-w-0 rounded-2xl border p-5 shadow-sm sm:p-6">
+                <section id="analytics" className="grid gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(280px,1fr)]">
+                    <div className="bg-card min-w-0 rounded-xl border p-5 sm:p-6">
                         <div className="flex flex-wrap items-start justify-between gap-3">
                             <div>
                                 <h2 className="font-semibold">Daily generation</h2>
                                 <p className="text-muted-foreground mt-1 text-sm">{trendDescription[period]}</p>
                             </div>
-                            <label className="flex items-center gap-2">
-                                <span className="sr-only">Generation trend period</span>
-                                <select
-                                    aria-label="Generation trend period"
-                                    value={period}
-                                    onChange={(event) =>
-                                        router.get(
-                                            route('dashboard'),
-                                            { period: event.target.value as DashboardPeriod },
-                                            { preserveScroll: true, preserveState: true, replace: true },
-                                        )
-                                    }
-                                    className="bg-background text-foreground rounded-full border px-3 py-1.5 text-xs font-semibold outline-none focus:ring-2 focus:ring-ring"
-                                >
-                                    <option value="week">7 days</option>
-                                    <option value="month">12 weeks</option>
-                                    <option value="year">12 months</option>
-                                </select>
-                            </label>
+                            <div className="flex items-center gap-2">
+                                <span className="rounded-md bg-accent px-2.5 py-1.5 text-xs font-medium text-primary">kWh</span>
+                                <label>
+                                    <span className="sr-only">Generation trend period</span>
+                                    <select
+                                        aria-label="Generation trend period"
+                                        value={period}
+                                        onChange={(event) =>
+                                            router.get(
+                                                route('dashboard'),
+                                                { period: event.target.value as DashboardPeriod },
+                                                { preserveScroll: true, preserveState: true, replace: true },
+                                            )
+                                        }
+                                        className="bg-background text-foreground rounded-md border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
+                                    >
+                                        <option value="week">7 days</option>
+                                        <option value="month">12 weeks</option>
+                                        <option value="year">12 months</option>
+                                    </select>
+                                </label>
+                            </div>
                         </div>
                         {generationTrend.length > 0 ? (
-                            <div
-                                className="mt-6 grid h-48 gap-2 sm:gap-4"
-                                style={{ gridTemplateColumns: `repeat(${generationTrend.length}, minmax(0, 1fr))` }}
-                            >
-                                {generationTrend.map((bucket) => {
-                                    const barHeight =
-                                        bucket.generationKwh > 0 ? Math.max((bucket.generationKwh / maxDailyGeneration) * 100, 5) : 2;
-
-                                    return (
-                                        <div key={bucket.date} className="flex min-w-0 flex-col items-center justify-end gap-2">
-                                            <span
-                                                className="text-muted-foreground max-w-full truncate text-[10px] sm:text-xs"
-                                                title={`${numberFormat.format(bucket.generationKwh)} kWh`}
-                                            >
-                                                {bucket.generationKwh > 0 ? numberFormat.format(bucket.generationKwh) : ''}
-                                            </span>
-                                            <div className="bg-muted/70 flex h-32 w-full items-end rounded-t-lg">
-                                                <div
-                                                    className="w-full rounded-t-lg bg-gradient-to-t from-emerald-700 to-emerald-400 transition-all"
-                                                    style={{ height: `${barHeight}%` }}
-                                                    title={`${bucket.label}: ${numberFormat.format(bucket.generationKwh)} kWh`}
-                                                />
-                                            </div>
-                                            <span className="text-muted-foreground text-xs">{bucket.label}</span>
-                                        </div>
-                                    );
-                                })}
+                            <div className="mt-6">
+                                <svg
+                                    viewBox="0 0 600 220"
+                                    role="img"
+                                    aria-label="Power generation trend in kilowatt-hours"
+                                    className="h-52 w-full"
+                                >
+                                    {[34, 72, 110, 148, 184].map((y) => (
+                                        <line key={y} x1="28" x2="572" y1={y} y2={y} stroke="var(--border)" strokeWidth="1" />
+                                    ))}
+                                    <polyline
+                                        points={chartPoints.map(({ x, y }) => `${x},${y}`).join(' ')}
+                                        fill="none"
+                                        stroke="var(--primary)"
+                                        strokeWidth="3"
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                    />
+                                    {chartPoints.map(({ bucket, x, y }) => (
+                                        <circle key={bucket.date} cx={x} cy={y} r="4" fill="var(--card)" stroke="var(--primary)" strokeWidth="2">
+                                            <title>{`${bucket.label}: ${numberFormat.format(bucket.generationKwh)} kWh`}</title>
+                                        </circle>
+                                    ))}
+                                </svg>
+                                <div
+                                    className="text-muted-foreground mt-2 grid gap-2 text-xs"
+                                    style={{ gridTemplateColumns: `repeat(${generationTrend.length}, minmax(0, 1fr))` }}
+                                >
+                                    {generationTrend.map((bucket) => (
+                                        <span key={bucket.date} className="truncate text-center" title={bucket.label}>
+                                            {bucket.label}
+                                        </span>
+                                    ))}
+                                </div>
                             </div>
                         ) : (
                             <p className="text-muted-foreground py-12 text-center text-sm">Generation will appear when readings are recorded.</p>
                         )}
                     </div>
 
-                    <div className="bg-card rounded-2xl border p-5 shadow-sm sm:p-6">
+                    <div className="bg-card rounded-xl border p-5 sm:p-6">
                         <div className="flex items-start justify-between gap-3">
                             <div>
                                 <h2 className="font-semibold">Station status</h2>
@@ -334,50 +319,61 @@ export default function Dashboard({
                             </div>
                             <Link
                                 href={route('power-stations.index')}
-                                className="text-sm font-medium text-emerald-700 hover:underline dark:text-emerald-400"
+                                className="text-primary text-sm font-medium hover:underline"
                             >
                                 View all
                             </Link>
                         </div>
-                        <div className="mt-5 space-y-5">
-                            {statusItems.map((status) => (
-                                <Link
-                                    key={status.label}
-                                    href={route('power-stations.index', { status: status.filter })}
-                                    className="block space-y-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                                >
-                                    <div className="flex items-center justify-between gap-4">
-                                        <div className="flex items-center gap-2 text-sm">
-                                            <span className={`size-2 rounded-full ${status.color}`} />
-                                            <span>{status.label}</span>
-                                        </div>
-                                        <span className="text-sm font-semibold tabular-nums">{numberFormat.format(status.count)}</span>
-                                    </div>
-                                    <div className="bg-muted h-1.5 overflow-hidden rounded-full">
-                                        <div
-                                            className={`h-full rounded-full ${status.color}`}
-                                            style={{ width: `${summary.totalStations ? (status.count / summary.totalStations) * 100 : 0}%` }}
-                                        />
-                                    </div>
-                                </Link>
-                            ))}
+                        <div className="mt-6 flex flex-col items-center gap-6 sm:flex-row sm:items-center">
+                            <div className="relative size-36 shrink-0 rounded-full" style={{ background: statusDonutBackground }}>
+                                <div className="bg-card absolute inset-4 flex flex-col items-center justify-center rounded-full">
+                                    <span className="text-muted-foreground text-xs">Stations</span>
+                                    <span className="mt-1 max-w-full text-xl font-semibold break-words tabular-nums">
+                                        {numberFormat.format(summary.totalStations)}
+                                    </span>
+                                </div>
+                            </div>
+                            <div className="w-full space-y-3">
+                                {statusItems.map((status) => (
+                                    <Link
+                                        key={status.label}
+                                        href={route('power-stations.index', { status: status.filter })}
+                                        className="flex items-center justify-between gap-3 rounded-sm text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                    >
+                                        <span className="flex items-center gap-2">
+                                            <span className={`size-2.5 rounded-full ${status.color}`} />
+                                            {status.label}
+                                        </span>
+                                        <span className="font-medium tabular-nums">
+                                            {numberFormat.format(status.count)}
+                                            <span className="text-muted-foreground ml-2 text-xs">
+                                                {summary.totalStations ? `${Math.round((status.count / summary.totalStations) * 100)}%` : '0%'}
+                                            </span>
+                                        </span>
+                                    </Link>
+                                ))}
+                            </div>
                         </div>
-                        <div className="mt-6 border-t pt-4">
-                            <Link href={route('power-stations.index')} className="inline-flex items-center gap-1 text-sm font-medium hover:underline">
-                                Manage stations <ArrowRight className="size-4" aria-hidden="true" />
-                            </Link>
+                        <div className="text-muted-foreground mt-6 flex flex-wrap justify-between gap-2 border-t pt-4 text-sm">
+                            <span>Peak output</span>
+                            <span className="text-foreground font-medium tabular-nums">
+                                {numberFormat.format(summary.totalPeakOutputMw)} MW
+                                <span className="text-muted-foreground ml-2 text-xs">
+                                    {numberFormat.format(summary.peakOutputThisMonthMw)} MW this month
+                                </span>
+                            </span>
                         </div>
                     </div>
                 </section>
 
                 <section className="grid gap-4 xl:grid-cols-2">
-                    <div className="bg-card min-w-0 rounded-2xl border p-5 shadow-sm sm:p-6">
+                    <div className="bg-card min-w-0 rounded-xl border p-5 sm:p-6">
                         <div className="flex flex-wrap items-start justify-between gap-3">
                             <div>
                                 <h2 className="font-semibold">Monthly energy generation</h2>
                                 <p className="text-muted-foreground mt-1 text-sm">Generation over the last 12 months.</p>
                             </div>
-                            <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                            <span className="rounded-md bg-accent px-3 py-1 text-xs font-medium text-primary">
                                 kWh
                             </span>
                         </div>
@@ -389,9 +385,9 @@ export default function Dashboard({
 
                                     return (
                                         <div key={bucket.date} className="flex min-w-0 flex-col items-center justify-end gap-2">
-                                            <div className="bg-muted/70 flex h-32 w-full items-end rounded-t-lg">
+                                            <div className="bg-muted flex h-32 w-full items-end rounded-sm">
                                                 <div
-                                                    className="w-full rounded-t-lg bg-gradient-to-t from-emerald-700 to-emerald-400"
+                                                    className="w-full rounded-t-sm bg-primary"
                                                     style={{ height: `${barHeight}%` }}
                                                     title={`${bucket.label}: ${numberFormat.format(bucket.generationKwh)} kWh`}
                                                 />
@@ -406,7 +402,7 @@ export default function Dashboard({
                         )}
                     </div>
 
-                    <div className="bg-card min-w-0 rounded-2xl border p-5 shadow-sm sm:p-6">
+                    <div className="bg-card min-w-0 rounded-xl border p-5 sm:p-6">
                         <h2 className="font-semibold">Generation by station type</h2>
                         <p className="text-muted-foreground mt-1 text-sm">Technology types grouped by generated energy.</p>
                         {generationByType.length ? (
@@ -419,7 +415,7 @@ export default function Dashboard({
                                         </div>
                                         <div className="bg-muted h-2 overflow-hidden rounded-full">
                                             <div
-                                                className="h-full rounded-full bg-gradient-to-r from-emerald-700 to-emerald-400"
+                                                className="bg-primary h-full rounded-full"
                                                 style={{ width: `${(item.generationKwh / maxTypeGeneration) * 100}%` }}
                                             />
                                         </div>
@@ -433,7 +429,7 @@ export default function Dashboard({
                 </section>
 
                 <section className="grid gap-4 xl:grid-cols-2">
-                    <div className="bg-card min-w-0 rounded-2xl border p-5 shadow-sm sm:p-6">
+                    <div className="bg-card min-w-0 rounded-xl border p-5 sm:p-6">
                         <div className="flex items-center justify-between gap-3">
                             <div>
                                 <h2 className="font-semibold">Power generation by station</h2>
@@ -453,7 +449,7 @@ export default function Dashboard({
                                         </div>
                                         <div className="bg-muted h-1.5 overflow-hidden rounded-full">
                                             <div
-                                                className="h-full rounded-full bg-emerald-600"
+                                                className="bg-primary h-full rounded-full"
                                                 style={{ width: `${(station.generationKwh / maxStationGeneration) * 100}%` }}
                                             />
                                         </div>
@@ -465,7 +461,7 @@ export default function Dashboard({
                         )}
                     </div>
 
-                    <div className="bg-card overflow-hidden rounded-2xl border shadow-sm">
+                    <div className="bg-card overflow-hidden rounded-xl border">
                         <div className="flex items-center justify-between gap-3 border-b p-5">
                             <div>
                                 <h2 className="font-semibold">Latest registered stations</h2>
@@ -495,7 +491,7 @@ export default function Dashboard({
                     </div>
                 </section>
 
-                <section className="bg-card overflow-hidden rounded-2xl border shadow-sm">
+                <section className="bg-card overflow-hidden rounded-xl border">
                     <div className="flex flex-wrap items-center justify-between gap-3 border-b p-5">
                         <div>
                             <h2 className="font-semibold">Recent readings</h2>
@@ -506,15 +502,15 @@ export default function Dashboard({
                         </Link>
                     </div>
                     {recentReadings.length ? (
-                        <div className="w-full overflow-x-auto xl:overflow-visible">
-                            <table className="w-full min-w-[820px] table-fixed text-left text-sm xl:min-w-0">
+                        <div className="w-full">
+                            <table className="w-full table-fixed text-left text-sm">
                                 <colgroup>
-                                    <col style={{ width: '13%' }} />
-                                    <col style={{ width: '15%' }} />
+                                    <col style={{ width: '16%' }} />
+                                    <col style={{ width: '16%' }} />
                                     <col style={{ width: '14%' }} />
                                     <col style={{ width: '12%' }} />
-                                    <col style={{ width: '18%' }} />
-                                    <col style={{ width: '28%' }} />
+                                    <col style={{ width: '16%' }} />
+                                    <col style={{ width: '26%' }} />
                                 </colgroup>
                                 <thead className="bg-muted/40 text-muted-foreground text-xs tracking-wide uppercase">
                                     <tr>
@@ -539,8 +535,10 @@ export default function Dashboard({
                                             <td className="break-words px-3 py-4 tabular-nums sm:px-4">
                                                 {numberFormat.format(Number(reading.peakMw))} MW
                                             </td>
-                                            <td className="break-words px-3 py-4 tabular-nums sm:px-4">{formatRate(reading.tariffRate)}/kWh</td>
-                                            <td className="whitespace-nowrap px-3 py-4 font-semibold tabular-nums sm:px-4">
+                                            <td className="break-words px-3 py-4 tabular-nums sm:px-4">
+                                                {formatRate(reading.tariffRate)} <span className="text-muted-foreground">/kWh</span>
+                                            </td>
+                                            <td className="break-words px-3 py-4 font-semibold tabular-nums sm:px-4">
                                                 {formatCurrency(reading.grossPayout)}
                                             </td>
                                         </tr>

@@ -1,4 +1,5 @@
 import AppLayout from '@/layouts/app-layout';
+import { ConfirmDeleteDialog } from '@/components/confirm-delete-dialog';
 import { formatCurrency } from '@/lib/currency';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';
@@ -36,7 +37,8 @@ function formatDecimal(value: string, decimalPlaces: number): string {
     if (!match) return value;
 
     const [, sign, whole, decimals = ''] = match;
-    return `${sign}${BigInt(whole).toString()}.${decimals.padEnd(decimalPlaces, '0').slice(0, decimalPlaces)}`;
+    const groupedWhole = BigInt(whole).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return `${sign}${groupedWhole}.${decimals.padEnd(decimalPlaces, '0').slice(0, decimalPlaces)}`;
 }
 
 function ReadingActions({ readingId }: { readingId: number }) {
@@ -44,17 +46,20 @@ function ReadingActions({ readingId }: { readingId: number }) {
         <div className="flex flex-wrap gap-x-2 gap-y-1">
             <Link
                 href={route('power-readings.edit', readingId)}
-                className="font-medium underline-offset-4 hover:text-blue-700 hover:underline dark:hover:text-blue-400"
+                className="font-medium underline-offset-4 hover:text-primary hover:underline"
             >
                 Edit
             </Link>
-            <button
-                type="button"
-                className="text-destructive font-medium underline-offset-4 hover:underline"
-                onClick={() => router.delete(route('power-readings.destroy', readingId))}
-            >
-                Delete
-            </button>
+            <ConfirmDeleteDialog
+                title="Delete power reading?"
+                description="This reading will be permanently deleted. This action cannot be undone."
+                onConfirm={() => router.delete(route('power-readings.destroy', readingId))}
+                trigger={
+                    <button type="button" className="text-destructive font-medium underline-offset-4 hover:underline">
+                        Delete
+                    </button>
+                }
+            />
         </div>
     );
 }
@@ -83,24 +88,24 @@ export default function PowerReadingIndex({ powerReadings, filters }: Props) {
             <main className="mx-auto w-full max-w-[1600px] space-y-6 p-4 md:p-6">
                 <header className="flex flex-wrap items-center justify-between gap-4">
                     <div className="flex items-center gap-4">
-                        <div className="rounded-2xl bg-blue-100 p-3 text-blue-700 dark:bg-blue-950 dark:text-blue-300">
+                        <div className="rounded-xl bg-accent p-3 text-primary">
                             <Activity className="size-6" aria-hidden="true" />
                         </div>
                         <div>
-                            <p className="text-xs font-semibold tracking-[0.16em] text-blue-700 uppercase dark:text-blue-400">Meter data</p>
+                            <p className="text-xs font-semibold tracking-[0.12em] text-primary uppercase">Meter data</p>
                             <h1 className="mt-1 text-2xl font-semibold tracking-tight">Power readings</h1>
                             <p className="text-muted-foreground mt-1 text-sm">Review generation, peak output, and feed-in rates.</p>
                         </div>
                     </div>
                     <Link
                         href={route('power-readings.create')}
-                        className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold shadow-sm transition"
+                        className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center gap-2 rounded-md px-4 py-2.5 text-sm font-medium transition-colors"
                     >
                         <Plus className="size-4" aria-hidden="true" /> Add reading
                     </Link>
                 </header>
 
-                <section className="bg-card overflow-hidden rounded-2xl border shadow-sm">
+                <section className="bg-card overflow-hidden rounded-xl border">
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b px-5 py-4">
                         <div>
                             <h2 className="font-semibold">Reading history</h2>
@@ -143,52 +148,53 @@ export default function PowerReadingIndex({ powerReadings, filters }: Props) {
                         </div>
                     </div>
                     {powerReadings.data.length > 0 ? (
-                        <div className="w-full overflow-x-auto">
-                            <table className="w-full min-w-[980px] table-fixed text-left text-xs sm:text-sm">
+                        <div className="w-full">
+                            <table className="w-full table-fixed text-left text-xs sm:text-[13px]">
                                 <colgroup>
-                                    <col style={{ width: '11%' }} />
-                                    <col style={{ width: '14%' }} />
                                     <col style={{ width: '12%' }} />
-                                    <col style={{ width: '14%' }} />
-                                    <col style={{ width: '25%' }} />
                                     <col style={{ width: '13%' }} />
-                                    <col style={{ width: '11%' }} />
+                                    <col style={{ width: '12%' }} />
+                                    <col style={{ width: '15%' }} />
+                                    <col style={{ width: '26%' }} />
+                                    <col style={{ width: '13%' }} />
+                                    <col style={{ width: '9%' }} />
                                 </colgroup>
-                                <thead className="bg-muted/40 text-muted-foreground border-b">
+                                <thead className="bg-muted/40 text-muted-foreground border-b text-xs tracking-wide uppercase sm:text-[13px]">
                                     <tr>
-                                        <th className="px-3 py-4 font-semibold text-sm sm:px-4">Station</th>
-                                        <th className="px-3 py-4 font-semibold text-sm sm:px-4">Generated</th>
-                                        <th className="px-3 py-4 font-semibold text-sm sm:px-4">Peak output</th>
-                                        <th className="px-3 py-4 font-semibold text-sm sm:px-4">Tariff rate</th>
-                                        <th className="px-3 py-4 font-semibold text-sm sm:px-4">Gross payout</th>
-                                        <th className="px-3 py-4 font-semibold text-sm sm:px-4">Timestamp</th>
-                                        <th className="px-3 py-4 font-semibold text-sm sm:px-4">Actions</th>
+                                        <th className="px-3 py-3 font-medium sm:px-3">Station</th>
+                                        <th className="px-3 py-3 font-medium sm:px-3">Generated</th>
+                                        <th className="px-3 py-3 font-medium sm:px-3">Peak output</th>
+                                        <th className="px-3 py-3 font-medium sm:px-3">Tariff rate</th>
+                                        <th className="px-3 py-3 font-medium sm:px-3">Gross payout</th>
+                                        <th className="px-3 py-3 font-medium sm:px-3">Timestamp</th>
+                                        <th className="px-3 py-3 font-medium sm:px-3">Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {powerReadings.data.map((reading) => (
                                         <tr key={reading.reading_id} className="hover:bg-muted/30 border-b transition-colors last:border-0">
-                                            <td className="break-words px-3 py-5 font-semibold sm:px-4">
+                                            <td className="break-words px-3 py-5 font-semibold sm:px-3">
                                                 {reading.station?.station_code ?? reading.station_code}
                                             </td>
-                                            <td className="break-words px-3 py-5 font-medium tabular-nums sm:px-4">
+                                            <td className="break-words px-3 py-5 font-medium tabular-nums sm:px-3">
                                                 {formatDecimal(reading.kwh_generated, 3)}{' '}
                                                 <span className="text-muted-foreground font-normal">kWh</span>
                                             </td>
-                                            <td className="break-words px-3 py-5 font-medium tabular-nums sm:px-4">
+                                            <td className="break-words px-3 py-5 font-medium tabular-nums sm:px-3">
                                                 {formatDecimal(reading.peak_mw, 3)}{' '}
                                                 <span className="text-muted-foreground font-normal">MW</span>
                                             </td>
-                                            <td className="break-words px-3 py-5 tabular-nums sm:px-4">
-                                                PHP {formatDecimal(reading.feed_in_tariff_rate, 4)}/kWh
+                                            <td className="break-words px-3 py-5 tabular-nums sm:px-3">
+                                                ₱{formatDecimal(reading.feed_in_tariff_rate, 4)}{' '}
+                                                <span className="text-muted-foreground">/kWh</span>
                                             </td>
-                                            <td className="whitespace-nowrap px-3 py-5 font-semibold tabular-nums sm:px-4">
+                                            <td className="whitespace-nowrap px-3 py-5 font-semibold tabular-nums sm:px-3">
                                                 {formatCurrency(reading.gross_payout)}
                                             </td>
-                                            <td className="text-muted-foreground whitespace-nowrap px-3 py-5 text-xs tabular-nums sm:px-4">
+                                            <td className="text-muted-foreground break-words px-3 py-5 text-xs tabular-nums sm:px-3">
                                                 {reading.reading_timestamp_display}
                                             </td>
-                                            <td className="px-3 py-5 sm:px-4">
+                                            <td className="px-3 py-5 sm:px-3">
                                                 <ReadingActions readingId={reading.reading_id} />
                                             </td>
                                         </tr>
@@ -210,7 +216,7 @@ export default function PowerReadingIndex({ powerReadings, filters }: Props) {
                             {!filters.search && !filters.from && !filters.to && (
                                 <Link
                                     href={route('power-readings.create')}
-                                    className="bg-primary text-primary-foreground mt-4 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium"
+                                    className="bg-primary text-primary-foreground mt-4 inline-flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium"
                                 >
                                     <Plus className="size-4" aria-hidden="true" /> Add reading
                                 </Link>
@@ -220,7 +226,7 @@ export default function PowerReadingIndex({ powerReadings, filters }: Props) {
                 </section>
                 <nav aria-label="Pagination" className="flex flex-wrap items-center gap-2">
                     {powerReadings.links.map((link, index) => {
-                        const className = `rounded-lg border px-3 py-2 text-sm transition ${link.active ? 'border-primary bg-primary text-primary-foreground shadow-sm' : 'bg-card hover:bg-muted'} ${!link.url ? 'cursor-not-allowed opacity-50' : ''}`;
+                        const className = `rounded-md border px-3 py-2 text-sm transition-colors ${link.active ? 'border-primary bg-primary text-primary-foreground' : 'bg-card hover:bg-muted'} ${!link.url ? 'cursor-not-allowed opacity-50' : ''}`;
 
                         return link.url ? (
                             <Link key={index} href={link.url} className={className} dangerouslySetInnerHTML={{ __html: link.label }} />

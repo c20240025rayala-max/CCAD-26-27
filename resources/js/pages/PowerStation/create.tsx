@@ -26,7 +26,7 @@ interface Props {
 
 const stationStatuses = ['Active', 'Inactive', 'Maintenance'];
 const fieldClassName =
-    'h-11 w-full rounded-lg border border-input bg-background px-3 text-sm shadow-sm transition placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+    'h-11 w-full rounded-md border border-input bg-background px-3 text-sm transition placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 export default function PowerStationCreate({ stationTypes, operators, gridZones, powerStation }: Props) {
     const editing = Boolean(powerStation);
@@ -56,16 +56,16 @@ export default function PowerStationCreate({ stationTypes, operators, gridZones,
             <Head title={editing ? 'Edit power station' : 'Add power station'} />
             <main className="mx-auto w-full max-w-5xl space-y-6 p-4 md:p-6">
                 <header className="flex items-center gap-4">
-                    <div className="rounded-2xl bg-emerald-100 p-3 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+                    <div className="rounded-xl bg-accent p-3 text-primary">
                         <Factory className="size-6" aria-hidden="true" />
                     </div>
                     <div>
-                        <p className="text-xs font-semibold tracking-[0.16em] text-emerald-700 uppercase dark:text-emerald-400">Power station</p>
+                        <p className="text-xs font-semibold tracking-[0.12em] text-primary uppercase">Power station</p>
                         <h1 className="mt-1 text-2xl font-semibold tracking-tight">{editing ? 'Edit station' : 'Add a station'}</h1>
                         <p className="text-muted-foreground mt-1 text-sm">Station identity, capacity, and grid assignment.</p>
                     </div>
                 </header>
-                <section className="bg-card rounded-2xl border shadow-sm">
+                <section className="bg-card rounded-xl border">
                     <div className="border-b px-5 py-4 md:px-7">
                         <h2 className="font-semibold">Station details</h2>
                         <p className="text-muted-foreground mt-1 text-sm">Fields marked as required must be completed.</p>
@@ -172,13 +172,13 @@ export default function PowerStationCreate({ stationTypes, operators, gridZones,
                         <div className="flex flex-wrap gap-3 border-t pt-5 sm:col-span-2">
                             <button
                                 disabled={processing}
-                                className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-lg px-5 py-2.5 text-sm font-semibold shadow-sm transition disabled:cursor-not-allowed disabled:opacity-60"
+                                className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-md px-5 py-2.5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60"
                             >
                                 {editing ? 'Save changes' : 'Create station'}
                             </button>
                             <Link
                                 href={route('power-stations.index')}
-                                className="hover:bg-muted rounded-lg border px-5 py-2.5 text-sm font-medium transition"
+                                className="hover:bg-muted rounded-md border px-5 py-2.5 text-sm font-medium transition-colors"
                             >
                                 Cancel
                             </Link>

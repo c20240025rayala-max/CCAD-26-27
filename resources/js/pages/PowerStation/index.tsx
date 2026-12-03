@@ -1,4 +1,5 @@
 import AppLayout from '@/layouts/app-layout';
+import { ConfirmDeleteDialog } from '@/components/confirm-delete-dialog';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';
 import { Factory, Plus, Search } from 'lucide-react';
@@ -33,12 +34,12 @@ function statusClassName(status: string) {
         case 'active':
         case 'online':
         case 'operational':
-            return 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300';
+            return 'bg-status-active/10 text-status-active';
         case 'maintenance':
-            return 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300';
+            return 'bg-status-maintenance/10 text-status-maintenance';
         case 'inactive':
         case 'offline':
-            return 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300';
+            return 'bg-status-inactive/10 text-status-inactive';
         default:
             return 'bg-muted text-muted-foreground';
     }
@@ -78,25 +79,25 @@ export default function PowerStationIndex({ powerStations, filters }: Props) {
             <main className="mx-auto w-full max-w-[1600px] space-y-6 p-4 md:p-6">
                 <header className="flex flex-wrap items-center justify-between gap-4">
                     <div className="flex items-center gap-4">
-                        <div className="rounded-2xl bg-emerald-100 p-3 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+                        <div className="rounded-xl bg-accent p-3 text-primary">
                             <Factory className="size-6" aria-hidden="true" />
                         </div>
                         <div>
-                            <p className="text-xs font-semibold tracking-[0.16em] text-emerald-700 uppercase dark:text-emerald-400">Assets</p>
+                            <p className="text-xs font-semibold tracking-[0.12em] text-primary uppercase">Assets</p>
                             <h1 className="mt-1 text-2xl font-semibold tracking-tight">Power stations</h1>
                             <p className="text-muted-foreground mt-1 text-sm">Manage stations, operators, and grid assignments.</p>
                         </div>
                     </div>
                     <Link
                         href={route('power-stations.create')}
-                        className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold shadow-sm transition"
+                        className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center gap-2 rounded-md px-4 py-2.5 text-sm font-medium transition-colors"
                     >
                         <Plus className="size-4" aria-hidden="true" />
                         Add station
                     </Link>
                 </header>
 
-                <section className="bg-card overflow-hidden rounded-2xl border shadow-sm">
+                <section className="bg-card overflow-hidden rounded-xl border">
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b px-5 py-4">
                         <div>
                             <h2 className="font-semibold">Station directory</h2>
@@ -140,50 +141,62 @@ export default function PowerStationIndex({ powerStations, filters }: Props) {
                         </div>
                     </div>
                     <div className="w-full">
-                        <table className="w-full table-fixed text-left text-xs sm:text-sm">
-                            <thead className="bg-muted/40 text-muted-foreground border-b">
+                        <table className="w-full table-fixed text-left text-xs sm:text-[13px]">
+                            <colgroup>
+                                <col style={{ width: '15%' }} />
+                                <col style={{ width: '13%' }} />
+                                <col style={{ width: '16%' }} />
+                                <col style={{ width: '15%' }} />
+                                <col style={{ width: '13%' }} />
+                                <col style={{ width: '15%' }} />
+                                <col style={{ width: '13%' }} />
+                            </colgroup>
+                            <thead className="bg-muted/40 text-muted-foreground border-b text-xs tracking-wide uppercase sm:text-[13px]">
                                 <tr>
-                                    <th className="px-3 py-3 font-medium sm:px-5">Code</th>
-                                    <th className="px-3 py-3 font-medium sm:px-5">Type</th>
-                                    <th className="px-3 py-3 font-medium sm:px-5">Operator</th>
-                                    <th className="px-3 py-3 font-medium sm:px-5">Grid zone</th>
-                                    <th className="px-3 py-3 font-medium sm:px-5">Status</th>
-                                    <th className="px-3 py-3 font-medium sm:px-5">Capacity</th>
-                                    <th className="px-3 py-3 font-medium sm:px-5">Actions</th>
+                                    <th className="px-3 py-4 font-medium sm:px-3">Code</th>
+                                    <th className="px-3 py-4 font-medium sm:px-3">Type</th>
+                                    <th className="px-3 py-4 font-medium sm:px-3">Operator</th>
+                                    <th className="px-3 py-4 font-medium sm:px-3">Grid zone</th>
+                                    <th className="px-3 py-4 font-medium sm:px-3">Status</th>
+                                    <th className="px-3 py-4 font-medium sm:px-3">Capacity</th>
+                                    <th className="px-3 py-4 font-medium sm:px-3">Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {powerStations.data.map((station) => (
                                     <tr key={station.station_code} className="hover:bg-muted/30 border-b transition-colors last:border-0">
-                                        <td className="px-3 py-4 font-semibold break-all sm:px-5">{station.station_code}</td>
-                                        <td className="px-3 py-4 break-words sm:px-5">{station.station_type?.type_name ?? '—'}</td>
-                                        <td className="px-3 py-4 break-words sm:px-5">{station.operator?.operator_name ?? '—'}</td>
-                                        <td className="px-3 py-4 break-words sm:px-5">{station.grid_zone?.zone_name ?? '—'}</td>
-                                        <td className="px-3 py-4 break-words sm:px-5">
+                                        <td className="px-3 py-5 font-semibold break-words sm:px-3">{station.station_code}</td>
+                                        <td className="px-3 py-5 break-words sm:px-3">{station.station_type?.type_name ?? '—'}</td>
+                                        <td className="px-3 py-5 break-words sm:px-3">{station.operator?.operator_name ?? '—'}</td>
+                                        <td className="px-3 py-5 break-words sm:px-3">{station.grid_zone?.zone_name ?? '—'}</td>
+                                        <td className="px-3 py-5 break-words sm:px-3">
                                             <span
                                                 className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${statusClassName(station.station_status)}`}
                                             >
                                                 {station.station_status}
                                             </span>
                                         </td>
-                                        <td className="px-3 py-4 break-words tabular-nums sm:px-5">
+                                        <td className="px-3 py-5 break-words tabular-nums sm:px-3">
                                             {station.installed_capacity_mw} <span className="text-muted-foreground">MW</span>
                                         </td>
-                                        <td className="px-3 py-4 sm:px-5">
+                                        <td className="px-3 py-5 sm:px-3">
                                             <div className="flex flex-wrap gap-x-3 gap-y-1">
                                                 <Link
                                                     href={route('power-stations.edit', station.station_code)}
-                                                    className="text-foreground font-medium underline-offset-4 hover:text-emerald-700 hover:underline dark:hover:text-emerald-400"
+                                                    className="text-foreground font-medium underline-offset-4 hover:text-primary hover:underline"
                                                 >
                                                     Edit
                                                 </Link>
-                                                <button
-                                                    type="button"
-                                                    className="text-destructive font-medium underline-offset-4 hover:underline"
-                                                    onClick={() => router.delete(route('power-stations.destroy', station.station_code))}
-                                                >
-                                                    Delete
-                                                </button>
+                                                <ConfirmDeleteDialog
+                                                    title="Delete power station?"
+                                                    description={`Delete ${station.station_code}? This action cannot be undone.`}
+                                                    onConfirm={() => router.delete(route('power-stations.destroy', station.station_code))}
+                                                    trigger={
+                                                        <button type="button" className="text-destructive font-medium underline-offset-4 hover:underline">
+                                                            Delete
+                                                        </button>
+                                                    }
+                                                />
                                             </div>
                                         </td>
                                     </tr>
@@ -204,7 +217,7 @@ export default function PowerStationIndex({ powerStations, filters }: Props) {
                                                 {!filters.search && !filters.status && (
                                                     <Link
                                                         href={route('power-stations.create')}
-                                                        className="bg-primary text-primary-foreground mt-4 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium"
+                                                        className="bg-primary text-primary-foreground mt-4 inline-flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium"
                                                     >
                                                         <Plus className="size-4" aria-hidden="true" /> Add station
                                                     </Link>
@@ -220,7 +233,7 @@ export default function PowerStationIndex({ powerStations, filters }: Props) {
 
                 <nav aria-label="Pagination" className="flex flex-wrap items-center gap-2">
                     {powerStations.links.map((link, index) => {
-                        const className = `rounded-lg border px-3 py-2 text-sm transition ${link.active ? 'border-primary bg-primary text-primary-foreground shadow-sm' : 'bg-card hover:bg-muted'} ${!link.url ? 'cursor-not-allowed opacity-50' : ''}`;
+                        const className = `rounded-md border px-3 py-2 text-sm transition-colors ${link.active ? 'border-primary bg-primary text-primary-foreground' : 'bg-card hover:bg-muted'} ${!link.url ? 'cursor-not-allowed opacity-50' : ''}`;
 
                         return link.url ? (
                             <Link key={index} href={link.url} className={className} dangerouslySetInnerHTML={{ __html: link.label }} />
